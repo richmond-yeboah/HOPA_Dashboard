@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Health Option Pharmacy Annex — Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --green: #1D9E75;
+    --green-light: #E1F5EE;
+    --green-mid: #9FE1CB;
+    --red: #E24B4A;
+    --red-light: #FCEBEB;
+    --blue: #378ADD;
+    --blue-light: #E6F1FB;
+    --amber: #BA7517;
+    --amber-light: #FAEEDA;
+    --gray-50: #F7F6F3;
+    --gray-100: #EEECE8;
+    --gray-200: #D3D1C7;
+    --gray-400: #888780;
+    --gray-700: #444441;
+    --gray-900: #1C1C1A;
+    --white: #FFFFFF;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--gray-50); color: var(--gray-900);
+    min-height: 100vh; font-size: 14px; line-height: 1.5;
+  }
+
+  /* Header */
+  .header {
+    background: var(--white); border-bottom: 1px solid var(--gray-100);
+    padding: 0 2rem; display: flex; align-items: center;
+    justify-content: space-between; height: 60px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: var(--radius-sm);
+    background: var(--green); display: flex; align-items: center; justify-content: center;
+  }
+  .brand-mark svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+  .brand-name { font-size: 15px; font-weight: 600; color: var(--gray-900); letter-spacing: -0.01em; }
+  .brand-sub { font-size: 11px; color: var(--gray-400); margin-top: 1px; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  #status-badge {
+    font-size: 11px; font-weight: 500; padding: 3px 10px;
+    border-radius: 20px; border: 1px solid transparent;
+  }
+  .badge-live { background: var(--green-light); color: #0F6E56; border-color: var(--green-mid); }
+  .badge-demo { background: var(--amber-light); color: var(--amber); border-color: #FAC775; }
+  .badge-error { background: var(--red-light); color: var(--red); border-color: #F7C1C1; }
+  .btn {
+    font-size: 12px; font-weight: 500; padding: 6px 14px;
+    border-radius: var(--radius-sm); border: 1px solid var(--gray-200);
+    background: var(--white); color: var(--gray-700); cursor: pointer;
+    display: flex; align-items: center; gap: 5px; transition: background 0.15s;
+  }
+  .btn:hover { background: var(--gray-50); }
+  .btn-green { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn-green:hover { background: #0F6E56; }
+  #last-updated { font-size: 11px; color: var(--gray-400); }
+
+  /* Layout */
+  .page { max-width: 1200px; margin: 0 auto; padding: 1.75rem 2rem 3rem; }
+
+  /* Connect banner */
+  .connect-banner {
+    background: var(--white); border: 1px solid var(--gray-100);
+    border-radius: var(--radius-lg); padding: 1.25rem 1.5rem;
+    margin-bottom: 1.75rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  }
+  .connect-banner p { font-size: 13px; color: var(--gray-400); flex: 1; min-width: 200px; }
+  .connect-banner p strong { color: var(--gray-700); }
+  .connect-input-row { display: flex; gap: 8px; flex: 2; min-width: 260px; }
+  .connect-input-row input {
+    flex: 1; font-size: 12px; font-family: 'SF Mono', 'Fira Code', monospace;
+    padding: 7px 12px; border-radius: var(--radius-sm); border: 1px solid var(--gray-200);
+    background: var(--gray-50); color: var(--gray-900); outline: none;
+  }
+  .connect-input-row input:focus { border-color: var(--green); background: var(--white); }
+  #connect-msg { font-size: 12px; margin-top: 6px; padding: 0 2px; }
+
+  /* Filter bar */
+  .filter-bar {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem;
+    background: var(--white); border: 1px solid var(--gray-100);
+    border-radius: var(--radius-lg); padding: 12px 16px;
+  }
+  .filter-group { display: flex; align-items: center; gap: 6px; }
+  .filter-group label { font-size: 12px; color: var(--gray-400); font-weight: 500; white-space: nowrap; }
+  select, input[type="date"] {
+    font-size: 12px; padding: 6px 10px; border-radius: var(--radius-sm);
+    border: 1px solid var(--gray-200); background: var(--white); color: var(--gray-900);
+    cursor: pointer; outline: none; height: 32px;
+  }
+  select:focus, input[type="date"]:focus { border-color: var(--green); }
+  #custom-range { display: none; align-items: center; gap: 6px; }
+  .filter-divider { width: 1px; height: 20px; background: var(--gray-200); }
+
+  /* KPI cards */
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 1.5rem; }
+  .kpi-card {
+    background: var(--white); border: 1px solid var(--gray-100);
+    border-radius: var(--radius-lg); padding: 1.5rem;
+    box-shadow: var(--shadow); position: relative; overflow: hidden;
+  }
+  .kpi-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  }
+  .kpi-card.sales::before { background: var(--blue); }
+  .kpi-card.expense::before { background: var(--red); }
+  .kpi-card.profit::before { background: var(--green); }
+  .kpi-eyebrow {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.07em; color: var(--gray-400); margin-bottom: 10px;
+  }
+  .kpi-value { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; color: var(--gray-900); margin-bottom: 6px; }
+  .kpi-value.positive { color: var(--green); }
+  .kpi-value.negative { color: var(--red); }
+  .kpi-sub { font-size: 12px; color: var(--gray-400); }
+  .kpi-icon {
+    position: absolute; right: 1.25rem; top: 1.25rem;
+    width: 38px; height: 38px; border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .kpi-card.sales .kpi-icon { background: var(--blue-light); }
+  .kpi-card.expense .kpi-icon { background: var(--red-light); }
+  .kpi-card.profit .kpi-icon { background: var(--green-light); }
+  .kpi-icon svg { width: 20px; height: 20px; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  .kpi-card.sales .kpi-icon svg { stroke: var(--blue); }
+  .kpi-card.expense .kpi-icon svg { stroke: var(--red); }
+  .kpi-card.profit .kpi-icon svg { stroke: var(--green); }
+
+  /* Profit split bar */
+  .split-card {
+    background: var(--white); border: 1px solid var(--gray-100);
+    border-radius: var(--radius-lg); padding: 1.25rem 1.5rem;
+    box-shadow: var(--shadow); margin-bottom: 1.5rem;
+  }
+  .split-title { font-size: 13px; font-weight: 600; color: var(--gray-900); margin-bottom: 4px; }
+  .split-sub { font-size: 12px; color: var(--gray-400); margin-bottom: 16px; }
+  .split-track {
+    height: 28px; border-radius: 8px; overflow: hidden;
+    background: var(--red-light); display: flex;
+  }
+  .split-profit-bar {
+    height: 100%; background: var(--green);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #fff;
+    transition: width 0.5s ease; white-space: nowrap; overflow: hidden;
+    min-width: 0;
+  }
+  .split-labels { display: flex; justify-content: space-between; margin-top: 10px; }
+  .split-label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--gray-700); }
+  .split-swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+  /* Chart cards */
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .chart-card {
+    background: var(--white); border: 1px solid var(--gray-100);
+    border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; box-shadow: var(--shadow);
+  }
+  .chart-card.full { grid-column: 1 / -1; }
+  .chart-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1rem; gap: 8px; flex-wrap: wrap; }
+  .chart-title { font-size: 13px; font-weight: 600; color: var(--gray-900); }
+  .chart-sub { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+  .tab-group { display: flex; gap: 2px; background: var(--gray-100); border-radius: var(--radius-sm); padding: 2px; }
+  .tab-btn {
+    font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 5px;
+    border: none; background: transparent; color: var(--gray-400); cursor: pointer; transition: all 0.15s;
+  }
+  .tab-btn.active { background: var(--white); color: var(--gray-900); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+  .chart-wrap { position: relative; width: 100%; }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--gray-700); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* Table */
+  .table-card {
+    background: var(--white); border: 1px solid var(--gray-100);
+    border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+  .table-header { padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--gray-100); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.05em; color: var(--gray-400);
+    border-bottom: 1px solid var(--gray-100); background: var(--gray-50); white-space: nowrap;
+  }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--gray-100); color: var(--gray-900); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--gray-50); }
+  .td-profit.pos { color: var(--green); font-weight: 600; }
+  .td-profit.neg { color: var(--red); font-weight: 600; }
+  .td-name-pill {
+    display: inline-block; background: var(--gray-100); color: var(--gray-700);
+    font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px;
+  }
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--gray-400); font-size: 13px; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .page { padding: 1rem; }
+    .header { padding: 0 1rem; }
+    .kpi-grid { grid-template-columns: 1fr; }
+    .charts-row { grid-template-columns: 1fr; }
+    .kpi-value { font-size: 24px; }
+  }
+  @media (max-width: 560px) {
+    .connect-banner { flex-direction: column; }
+    .brand-sub { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-left">
+    <div class="brand-mark">
+      <svg viewBox="0 0 20 20"><path d="M10 2v16M2 10h16"/><circle cx="10" cy="10" r="7"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">Health Option Pharmacy Annex</div>
+      <div class="brand-sub">Daily operations dashboard</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span id="last-updated"></span>
+    <span id="status-badge" class="badge-demo">Loading…</span>
+    <button class="btn" onclick="refreshData()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      Refresh
+    </button>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- Error bar (only shown on failure) -->
+  <div id="status-bar" style="display:none;align-items:center;gap:10px;background:var(--red-light);border:1px solid #F7C1C1;border-radius:var(--radius-lg);padding:12px 16px;margin-bottom:1.5rem;font-size:13px;color:#A32D2D;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span id="status-bar-msg">Could not load data from Google Sheet. Check the Apps Script deployment.</span>
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-bar">
+    <div class="filter-group">
+      <label for="period-filter">Show</label>
+      <select id="period-filter" onchange="onPeriodChange()">
+        <option value="all">All time</option>
+        <option value="daily">Today</option>
+        <option value="weekly">This week</option>
+        <option value="monthly">This month</option>
+        <option value="yearly">This year</option>
+        <option value="custom">Custom dates</option>
+      </select>
+    </div>
+    <div id="custom-range" style="display:none;align-items:center;gap:6px;">
+      <input type="date" id="date-from" onchange="applyFilters()" />
+      <span style="font-size:11px;color:var(--gray-400);">to</span>
+      <input type="date" id="date-to" onchange="applyFilters()" />
+    </div>
+    <div class="filter-divider"></div>
+    <div class="filter-group">
+      <label for="expense-type-filter">Expense type</label>
+      <select id="expense-type-filter" onchange="applyFilters()">
+        <option value="all">All types</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="name-filter">Staff</label>
+      <select id="name-filter" onchange="applyFilters()">
+        <option value="all">All staff</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- KPI cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card sales">
+      <div class="kpi-eyebrow">Total Sales</div>
+      <div class="kpi-value" id="kpi-sales">—</div>
+      <div class="kpi-sub" id="kpi-sales-sub">—</div>
+      <div class="kpi-icon">
+        <svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      </div>
+    </div>
+    <div class="kpi-card expense">
+      <div class="kpi-eyebrow">Total Expenses</div>
+      <div class="kpi-value" id="kpi-expense">—</div>
+      <div class="kpi-sub" id="kpi-expense-sub">—</div>
+      <div class="kpi-icon">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+      </div>
+    </div>
+    <div class="kpi-card profit">
+      <div class="kpi-eyebrow">Net Profit</div>
+      <div class="kpi-value" id="kpi-profit">—</div>
+      <div class="kpi-sub" id="kpi-profit-sub">—</div>
+      <div class="kpi-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profit split bar -->
+  <div class="split-card">
+    <div class="split-title">Where did the money go?</div>
+    <div class="split-sub">Of every GHS earned, here is how much was kept as profit vs spent on expenses</div>
+    <div class="split-track">
+      <div class="split-profit-bar" id="split-bar">—</div>
+    </div>
+    <div class="split-labels">
+      <div class="split-label">
+        <div class="split-swatch" style="background:var(--green);"></div>
+        <span>Kept as profit: <strong id="split-profit-pct">—</strong></span>
+      </div>
+      <div class="split-label">
+        <div class="split-swatch" style="background:var(--red-light);border:1px solid #F7C1C1;"></div>
+        <span>Spent on expenses: <strong id="split-expense-pct">—</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trend + Expense charts -->
+  <div class="charts-row">
+
+    <!-- Sales trend bar chart (full width) -->
+    <div class="chart-card full">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Daily sales, expenses and profit</div>
+          <div class="chart-sub">Each bar shows how much was made, spent, and kept on that day</div>
+        </div>
+        <div class="tab-group">
+          <button class="tab-btn active" onclick="setGrouping('day',this)">By day</button>
+          <button class="tab-btn" onclick="setGrouping('week',this)">By week</button>
+          <button class="tab-btn" onclick="setGrouping('month',this)">By month</button>
+        </div>
+      </div>
+      <div class="legend-row">
+        <div class="legend-item"><div class="legend-dot" style="background:#378ADD;"></div>Sales</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#E24B4A;"></div>Expenses</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#1D9E75;"></div>Profit</div>
+      </div>
+      <div class="chart-wrap" style="height:260px;">
+        <canvas id="trend-chart" role="img" aria-label="Grouped bar chart showing sales, expenses and profit over time"></canvas>
+      </div>
+    </div>
+
+    <!-- Expenses by type -->
+    <div class="chart-card full">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Expenses by type</div>
+          <div class="chart-sub" id="expense-chart-sub">How much was spent on each expense category</div>
+        </div>
+      </div>
+      <div class="chart-wrap" id="expense-chart-wrap" style="overflow-x:auto;">
+        <div style="min-width:400px;">
+          <canvas id="expense-chart" role="img" aria-label="Bar chart of expenses broken down by type"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Entries table -->
+  <div class="table-card">
+    <div class="table-header">
+      <div>
+        <div class="chart-title">All entries</div>
+        <div class="chart-sub" id="table-count">—</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Staff member</th>
+            <th>Sales (GHS)</th>
+            <th>Expenses (GHS)</th>
+            <th>Profit (GHS)</th>
+            <th>Biggest expense</th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+          <tr><td colspan="6" class="empty-state">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────
+// Paste your Apps Script web app URL below (see README.txt)
+// ─────────────────────────────────────────────────────────
+const APPS_SCRIPT_URL = 'PASTE_YOUR_APPS_SCRIPT_URL_HERE';
+const AUTO_REFRESH_MINUTES = 5; // refresh every N minutes
+
+const EXPENSE_COLS = [
+  'Drug Purchase','Toiletries','Stationery','Polythene','Electricity',
+  'Water Bags','Accra Purchases','Refreshment','Salaries','Expense by Boss','Bonus','Others'
+];
+const PALETTE = [
+  '#378ADD','#1D9E75','#D85A30','#BA7517','#8B5CF6','#D4537E',
+  '#639922','#888780','#E24B4A','#0F6E56','#EF9F27','#5DCAA5'
+];
+
+let allRows = [];
+let grouping = 'day';
+let trendChart = null, expenseChart = null;
+let isLive = false;
+
+/* ── Parsing ── */
+
+// Convert Excel serial date → local midnight Date (no UTC shift)
+function excelToDate(serial) {
+  if (!serial || isNaN(serial)) return null;
+  const days = Math.floor(serial);
+  // Excel epoch is 1 Jan 1900; adjust for Excel's leap-year bug
+  const epoch = new Date(1899, 11, 30); // 30 Dec 1899 local
+  epoch.setDate(epoch.getDate() + days);
+  return new Date(epoch.getFullYear(), epoch.getMonth(), epoch.getDate());
+}
+
+// Parse any date string Google Sheets might export:
+// "06/01/2026" (MM/DD/YYYY), "01/06/2026" (DD/MM/YYYY ambiguous → try both),
+// "2026-06-01" (ISO), "June 1, 2026", plain serial numbers
+function parseAnyDate(raw) {
+  if (!raw || raw.trim() === '') return null;
+  const s = raw.trim();
+
+  // Plain Excel serial number (e.g. 46183)
+  const asNum = parseFloat(s);
+  if (!isNaN(asNum) && asNum > 40000 && !/\/|-/.test(s)) {
+    return excelToDate(asNum);
+  }
+
+  // ISO format: YYYY-MM-DD or YYYY/MM/DD
+  const iso = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  if (iso) {
+    return new Date(+iso[1], +iso[2]-1, +iso[3]);
+  }
+
+  // MM/DD/YYYY — Google Sheets US locale default
+  const mdy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (mdy) {
+    return new Date(+mdy[3], +mdy[1]-1, +mdy[2]);
+  }
+
+  // DD-Mon-YYYY e.g. "01-Jun-2026"
+  const dmy2 = s.match(/^(\d{1,2})[\/\-]([A-Za-z]{3})[\/\-](\d{4})/);
+  if (dmy2) {
+    const months = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+    const mo = months[dmy2[2].toLowerCase()];
+    if (mo !== undefined) return new Date(+dmy2[3], mo, +dmy2[1]);
+  }
+
+  // Fallback: let the browser try, but force local interpretation
+  const d = new Date(s);
+  if (!isNaN(d)) {
+    // new Date("2026-06-01") is parsed as UTC — correct to local
+    return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  }
+
+  return null;
+}
+
+function parseCSVLine(line) {
+  const res = []; let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') { if (inQ && line[i+1]==='"') { cur+='"'; i++; } else inQ=!inQ; }
+    else if (c===',' && !inQ) { res.push(cur); cur=''; }
+    else cur+=c;
+  }
+  res.push(cur); return res;
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length < 2) return [];
+  const headers = parseCSVLine(lines[0]).map(h=>h.trim().replace(/^"|"$/g,''));
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    const vals = parseCSVLine(lines[i]);
+    const obj = {};
+    headers.forEach((h,idx)=>obj[h]=(vals[idx]||'').trim().replace(/^"|"$/g,''));
+
+    // Use Date column; fall back to Timestamp
+    const d = parseAnyDate(obj['Date']) || parseAnyDate(obj['Timestamp']);
+    if (!d || isNaN(d)) continue;
+
+    const toNum = v => parseFloat((v||'').replace(/,/g,'')) || 0;
+    const expenses = {};
+    EXPENSE_COLS.forEach(col=>{ expenses[col]=toNum(obj[col]); });
+    rows.push({ date:d, name:(obj['Name']||'').trim(), sales:toNum(obj['Sales']), expenses, otherNote:(obj['Specify expense type if other']||'').trim() });
+  }
+  return rows;
+}
+
+/* ── Fetch from Apps Script ── */
+async function loadData() {
+  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL === 'PASTE_YOUR_APPS_SCRIPT_URL_HERE') {
+    throw new Error('Apps Script URL not configured. Open the HTML file and set APPS_SCRIPT_URL.');
+  }
+  const url = APPS_SCRIPT_URL + '?_cb=' + Date.now();
+  const resp = await fetch(url, { cache: 'no-store' });
+  if (!resp.ok) throw new Error('HTTP ' + resp.status);
+  const json = await resp.json();
+  return parseJSON(json);
+}
+
+function parseJSON(json) {
+  const toNum = v => {
+    if (v === null || v === undefined || v === '') return 0;
+    return parseFloat(String(v).replace(/,/g, '')) || 0;
+  };
+  const rows = [];
+  json.forEach(obj => {
+    // Date comes as a JS Date object (from Apps Script) or a string
+    let d = null;
+    const rawDate = obj['Date'];
+    const rawTs   = obj['Timestamp'];
+    if (rawDate instanceof Date || (typeof rawDate === 'string' && rawDate.includes('Date'))) {
+      d = new Date(rawDate);
+    } else {
+      d = parseAnyDate(String(rawDate || '')) || parseAnyDate(String(rawTs || ''));
+    }
+    if (!d || isNaN(d)) return;
+    const expenses = {};
+    EXPENSE_COLS.forEach(col => { expenses[col] = toNum(obj[col]); });
+    rows.push({
+      date: new Date(d.getFullYear(), d.getMonth(), d.getDate()),
+      name: String(obj['Name'] || '').trim(),
+      sales: toNum(obj['Sales']),
+      expenses,
+      otherNote: String(obj['Specify expense type if other'] || '').trim()
+    });
+  });
+  return rows;
+}
+
+async function refreshData() {
+  try {
+    const rows = await loadData();
+    if (rows.length) {
+      allRows = rows;
+      setBadge('live', 'Live · ' + rows.length + ' rows');
+      document.getElementById('status-bar').style.display = 'none';
+      populateFilters(); applyFilters(); setLastUpdated();
+    }
+  } catch(e) {
+    console.warn('Refresh failed:', e.message);
+    setBadge('error', 'Refresh failed');
+  }
+}
+
+/* ── Auto-load + auto-refresh ── */
+(async () => {
+  setBadge('demo', 'Loading…');
+  try {
+    const rows = await loadData();
+    if (!rows.length) throw new Error('No data rows returned.');
+    allRows = rows;
+    setBadge('live', 'Live · ' + rows.length + ' rows');
+    populateFilters(); applyFilters(); setLastUpdated();
+    // Auto-refresh every N minutes
+    setInterval(refreshData, AUTO_REFRESH_MINUTES * 60 * 1000);
+  } catch(e) {
+    setBadge('error', 'Not connected');
+    const bar = document.getElementById('status-bar');
+    document.getElementById('status-bar-msg').textContent = e.message;
+    bar.style.display = 'flex';
+  }
+})();
+
+/* ── Filters ── */
+function populateFilters() {
+  const names=[...new Set(allRows.map(r=>r.name).filter(Boolean))].sort();
+  const nSel=document.getElementById('name-filter');
+  nSel.innerHTML='<option value="all">All staff</option>';
+  names.forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n; nSel.appendChild(o); });
+  const eSel=document.getElementById('expense-type-filter');
+  eSel.innerHTML='<option value="all">All types</option>';
+  EXPENSE_COLS.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=c; eSel.appendChild(o); });
+}
+
+function onPeriodChange() {
+  const v=document.getElementById('period-filter').value;
+  document.getElementById('custom-range').style.display=v==='custom'?'flex':'none';
+  applyFilters();
+}
+
+function getDateBounds() {
+  const period=document.getElementById('period-filter').value;
+  const now=new Date();
+  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(period==='daily') return {from:today,to:new Date(today.getTime()+86399999)};
+  if(period==='weekly'){const dow=today.getDay();const mon=new Date(today.getTime()-dow*86400000);return{from:mon,to:new Date(mon.getTime()+7*86400000-1)};}
+  if(period==='monthly') return {from:new Date(now.getFullYear(),now.getMonth(),1),to:new Date(now.getFullYear(),now.getMonth()+1,0,23,59,59)};
+  if(period==='yearly') return {from:new Date(now.getFullYear(),0,1),to:new Date(now.getFullYear(),11,31,23,59,59)};
+  if(period==='custom'){const f=document.getElementById('date-from').value;const t=document.getElementById('date-to').value;const to=t?new Date(t):null;if(to)to.setHours(23,59,59);return{from:f?new Date(f):null,to};}
+  return {from:null,to:null};
+}
+
+function filterRows() {
+  const {from,to}=getDateBounds();
+  const nameF=document.getElementById('name-filter').value;
+  return allRows.filter(r=>{
+    if(from&&r.date<from) return false;
+    if(to&&r.date>to) return false;
+    if(nameF!=='all'&&r.name!==nameF) return false;
+    return true;
+  });
+}
+
+function applyFilters() {
+  const rows=filterRows();
+  const expTypeFilter=document.getElementById('expense-type-filter').value;
+  let totalSales=0;
+  const expByType={}; EXPENSE_COLS.forEach(c=>expByType[c]=0);
+  rows.forEach(r=>{
+    totalSales+=r.sales;
+    EXPENSE_COLS.forEach(c=>expByType[c]+=r.expenses[c]||0);
+  });
+  const totalExpense=expTypeFilter==='all'
+    ? EXPENSE_COLS.reduce((s,c)=>s+expByType[c],0)
+    : (expByType[expTypeFilter]||0);
+  const profit=totalSales-totalExpense;
+  const margin=totalSales>0?((profit/totalSales)*100):0;
+  const expensePct=totalSales>0?((totalExpense/totalSales)*100):0;
+
+  // KPIs
+  document.getElementById('kpi-sales').textContent=fmt(totalSales);
+  document.getElementById('kpi-sales-sub').textContent=`${rows.length} entr${rows.length===1?'y':'ies'}`;
+  document.getElementById('kpi-expense').textContent=fmt(totalExpense);
+  document.getElementById('kpi-expense-sub').textContent=expTypeFilter==='all'?'All expense types':expTypeFilter;
+  const profitEl=document.getElementById('kpi-profit');
+  profitEl.textContent=fmt(profit);
+  profitEl.className='kpi-value '+(profit>=0?'positive':'negative');
+  document.getElementById('kpi-profit-sub').textContent=`${margin>=0?'+':''}${margin.toFixed(1)}% profit margin`;
+
+  // Split bar
+  const pct=Math.max(0,Math.min(100,margin));
+  const bar=document.getElementById('split-bar');
+  bar.style.width=pct+'%';
+  bar.textContent=pct>8?Math.round(pct)+'%':'';
+  document.getElementById('split-profit-pct').textContent=Math.round(margin)+'%';
+  document.getElementById('split-expense-pct').textContent=Math.round(expensePct)+'%';
+
+  updateTrendChart(rows);
+  updateExpenseChart(expByType,expTypeFilter);
+  updateTable(rows,expTypeFilter);
+}
+
+/* ── Trend chart (grouped bar) ── */
+function groupByPeriod(rows,mode) {
+  const map=new Map();
+  rows.forEach(r=>{
+    const d=r.date;
+    let key;
+    if(mode==='day') key=fmtDate(d);
+    else if(mode==='week'){const mon=new Date(d.getTime()-d.getDay()*86400000);key=`${mon.getDate()}/${mon.getMonth()+1}`;}
+    else key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    if(!map.has(key)) map.set(key,{sales:0,expense:0});
+    const g=map.get(key);
+    g.sales+=r.sales;
+    EXPENSE_COLS.forEach(c=>g.expense+=r.expenses[c]||0);
+  });
+  const sorted=[...map.entries()].sort((a,b)=>a[0]>b[0]?1:-1);
+  return {
+    labels:sorted.map(e=>e[0]),
+    sales:sorted.map(e=>e[1].sales),
+    expense:sorted.map(e=>e[1].expense),
+    profit:sorted.map(e=>e[1].sales-e[1].expense)
+  };
+}
+
+function updateTrendChart(rows) {
+  const {labels,sales,expense,profit}=groupByPeriod(rows,grouping);
+  const ctx=document.getElementById('trend-chart');
+  if(trendChart) trendChart.destroy();
+  if(!labels.length) return;
+
+  trendChart=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        {label:'Sales',data:sales,backgroundColor:'rgba(55,138,221,0.85)',borderRadius:4,borderSkipped:false},
+        {label:'Expenses',data:expense,backgroundColor:'rgba(226,75,74,0.85)',borderRadius:4,borderSkipped:false},
+        {label:'Profit',data:profit,backgroundColor:'rgba(29,158,117,0.85)',borderRadius:4,borderSkipped:false}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:c=>`${c.dataset.label}: GHS ${Math.round(c.parsed.y).toLocaleString()}`}}
+      },
+      scales:{
+        x:{ticks:{font:{size:11},color:'#888780',maxRotation:30,autoSkip:true},grid:{display:false},border:{display:false}},
+        y:{ticks:{font:{size:11},color:'#888780',callback:v=>'GHS '+fmtK(v)},grid:{color:'rgba(136,135,128,0.1)'},border:{display:false}}
+      }
+    }
+  });
+}
+
+/* ── Expenses by type (bars with data labels, no axes) ── */
+function updateExpenseChart(expByType,typeFilter) {
+  const cols=typeFilter==='all'
+    ? EXPENSE_COLS.filter(c=>expByType[c]>0)
+    : (expByType[typeFilter]>0?[typeFilter]:[]);
+  const vals=cols.map(c=>expByType[c]||0);
+  const colors=cols.map(c=>PALETTE[EXPENSE_COLS.indexOf(c)]||'#888');
+
+  document.getElementById('expense-chart-sub').textContent=typeFilter==='all'?'How much was spent on each expense category':typeFilter;
+
+  const wrap=document.getElementById('expense-chart-wrap').querySelector('div');
+  const barW=Math.max(60,Math.min(90,680/Math.max(cols.length,1)));
+  wrap.style.minWidth=Math.max(400,cols.length*barW+80)+'px';
+
+  const ctx=document.getElementById('expense-chart');
+  if(expenseChart) expenseChart.destroy();
+  if(!cols.length){
+    const parent=ctx.parentElement;
+    parent.style.height='60px';
+    ctx.style.display='none';
+    parent.dataset.empty='No expenses recorded for this selection.';
+    return;
+  }
+  ctx.style.display='';
+  ctx.parentElement.style.height=Math.max(200,cols.length>6?220:180)+'px';
+
+  expenseChart=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:cols,
+      datasets:[{
+        label:'Expense',
+        data:vals,
+        backgroundColor:colors,
+        borderRadius:6,
+        borderSkipped:false
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:c=>`GHS ${Math.round(c.parsed.y).toLocaleString()}`}},
+        datalabels:{display:false}
+      },
+      layout:{padding:{top:28}},
+      scales:{
+        x:{
+          ticks:{font:{size:11,weight:'500'},color:'#444441',maxRotation:0,autoSkip:false},
+          grid:{display:false},
+          border:{display:false}
+        },
+        y:{display:false}
+      },
+      animation:{onComplete:function(){drawDataLabels(this)}}
+    },
+    plugins:[{
+      id:'topLabels',
+      afterDatasetsDraw(chart){
+        const {ctx:c,data,chartArea:{top}}=chart;
+        c.save();
+        chart.getDatasetMeta(0).data.forEach((bar,i)=>{
+          const val=data.datasets[0].data[i];
+          if(val===0) return;
+          const label='GHS '+Math.round(val).toLocaleString();
+          c.font='600 11px Inter, -apple-system, sans-serif';
+          c.fillStyle='#444441';
+          c.textAlign='center';
+          c.textBaseline='bottom';
+          c.fillText(label,bar.x,bar.y-4);
+        });
+        c.restore();
+      }
+    }]
+  });
+}
+
+function drawDataLabels(chart){}
+
+/* ── Table ── */
+function updateTable(rows,expTypeFilter) {
+  const tbody=document.getElementById('table-body');
+  document.getElementById('table-count').textContent=`${rows.length} entr${rows.length===1?'y':'ies'} shown`;
+  if(!rows.length){tbody.innerHTML='<tr><td colspan="6" class="empty-state">No entries found for this filter.</td></tr>';return;}
+  const sorted=[...rows].sort((a,b)=>b.date-a.date).slice(0,200);
+  tbody.innerHTML=sorted.map(r=>{
+    const totalExp=expTypeFilter==='all'
+      ?EXPENSE_COLS.reduce((s,c)=>s+r.expenses[c],0)
+      :(r.expenses[expTypeFilter]||0);
+    const rowProfit=r.sales-totalExp;
+    const topExp=EXPENSE_COLS.reduce((top,c)=>r.expenses[c]>(r.expenses[top]||0)?c:top,EXPENSE_COLS[0]);
+    const topVal=r.expenses[topExp]||0;
+    return `<tr>
+      <td>${fmtDateLong(r.date)}</td>
+      <td><span class="td-name-pill">${r.name||'—'}</span></td>
+      <td>${Math.round(r.sales).toLocaleString()}</td>
+      <td>${Math.round(totalExp).toLocaleString()}</td>
+      <td class="td-profit ${rowProfit>=0?'pos':'neg'}">${rowProfit>=0?'+':''}${Math.round(rowProfit).toLocaleString()}</td>
+      <td style="font-size:12px;color:var(--gray-400);">${topVal>0?`${topExp} — GHS ${Math.round(topVal).toLocaleString()}`:'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+/* ── Grouping ── */
+function setGrouping(g,btn) {
+  grouping=g;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+
+/* ── Helpers ── */
+function fmt(n){return 'GHS '+Math.round(n).toLocaleString();}
+function fmtK(v){return Math.abs(v)>=1000?(v/1000).toFixed(1)+'k':Math.round(v).toString();}
+function fmtDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function fmtDateLong(d){const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return `${String(d.getDate()).padStart(2,'0')} ${months[d.getMonth()]} ${d.getFullYear()}`;}
+function setLastUpdated(){const now=new Date();document.getElementById('last-updated').textContent=`Updated ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;}
+function setBadge(type,text){const el=document.getElementById('status-badge');el.textContent=text;el.className=type==='live'?'badge-live':type==='error'?'badge-error':'badge-demo';}
+function showMsg(el,text,type){el.textContent=text;el.style.color=type==='success'?'#1D9E75':type==='error'?'#E24B4A':'var(--gray-400)';}
+</script>
+</body>
+</html>
